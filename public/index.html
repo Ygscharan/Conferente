@@ -118,14 +118,7 @@
           </div>
         </div>
 
-        <!-- Arquivos CSV encontrados rapidamente na pasta atual -->
-        <div id="quick-files-section" class="quick-files hidden">
-          <div class="quick-files-header">
-            <span>Arquivos CSV disponíveis rapidamente</span>
-            <button type="button" class="btn-link" id="btn-refresh-quick">Atualizar lista</button>
-          </div>
-          <div id="quick-files-list" class="quick-files-list"></div>
-        </div>
+        <!-- Busca automática executada apenas sob demanda quando o usuário informa o nome -->
       </div>
     </section>
 
@@ -279,7 +272,7 @@
                 type="text"
                 id="input-table-filter"
                 class="filter-input"
-                placeholder="Filtrar na tabela..."
+                placeholder="Digite a NF ou termo para consultar..."
                 autocomplete="off"
               />
               <button type="button" class="btn btn-ghost btn-sm danger-text" id="btn-reset-confirmations" title="Desmarcar todas as confirmações deste arquivo">
@@ -404,6 +397,6 @@
        ========================================================= -->
   <div id="print-area" class="print-only"></div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

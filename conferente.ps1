@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # CONFERENTE DE NOTAS FISCAIS - VERSAO 100% NATIVA WINDOWS (POWERSHELL + .NET)
 # Zero Node.js | Zero Instalacao | 100% Offline | Progresso Salvo em Disco
 # ==============================================================================
@@ -889,7 +889,16 @@ try {
                 }
 
                 '/api/search-csv' {
-                    $qName = if ($req.Query.ContainsKey('name')) { $req.Query['name'] } else { '' }
+                    $qName = if ($req.Query.ContainsKey('name')) { $req.Query['name'].Trim() } else { '' }
+                    if ([string]::IsNullOrWhiteSpace($qName)) {
+                        Send-Json $req 200 @{
+                            query         = ''
+                            searchedRoots = @()
+                            elapsedMs     = 0
+                            files         = @()
+                        }
+                        continue
+                    }
                     $qDir  = if ($req.Query.ContainsKey('dir'))  { $req.Query['dir'] }  else { '' }
                     $cfg   = Load-Config
                     $extra = @()

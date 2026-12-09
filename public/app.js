@@ -54,10 +54,6 @@
     inputManualFile: $('input-manual-file'),
     btnOpenManual: $('btn-open-manual'),
 
-    quickFilesSection: $('quick-files-section'),
-    quickFilesList: $('quick-files-list'),
-    btnRefreshQuick: $('btn-refresh-quick'),
-
     // Topbar
     currentFilePill: $('current-file-pill'),
     currentFileName: $('current-file-name'),
@@ -725,27 +721,35 @@
 
   // ==================== BUSCA AUTOMÁTICA DE ARQUIVOS ====================
   async function runAutoSearch(query, openIfExactSingle = true) {
+    const cleanQuery = String(query || '').trim();
+    if (!cleanQuery) {
+      el.autoSearchStatus.classList.remove('hidden');
+      el.autoSearchStatus.textContent = 'Informe o nome do arquivo CSV que deseja buscar.';
+      el.autoSearchResults.classList.add('hidden');
+      el.autoSearchResults.innerHTML = '';
+      el.inputAutoFilename.focus();
+      return;
+    }
+
     const customDir = el.inputCustomDir.value.trim();
     el.autoSearchStatus.classList.remove('hidden');
-    el.autoSearchStatus.textContent = 'Buscando arquivo CSV nas pastas...';
+    el.autoSearchStatus.textContent = `Buscando "${cleanQuery}"...`;
     el.autoSearchResults.classList.add('hidden');
     el.autoSearchResults.innerHTML = '';
 
     try {
-      const url = `/api/search-csv?name=${encodeURIComponent(query)}&dir=${encodeURIComponent(customDir)}`;
+      const url = `/api/search-csv?name=${encodeURIComponent(cleanQuery)}&dir=${encodeURIComponent(customDir)}`;
       const res = await fetch(url);
       const data = await res.json();
 
       if (!data.files || data.files.length === 0) {
-        el.autoSearchStatus.textContent = query
-          ? `Nenhum arquivo CSV encontrado com "${query}" (${data.elapsedMs}ms). Tente outro nome ou use a Busca Manual.`
-          : 'Nenhum arquivo CSV encontrado nas pastas padrão.';
+        el.autoSearchStatus.textContent = `Nenhum arquivo CSV encontrado com "${cleanQuery}" (${data.elapsedMs}ms). Tente outro nome ou use a Busca Manual.`;
         return;
       }
 
-      // Se encontrou exatamente 1 arquivo (ou 1 correspondência exata com score >= 450) e o usuário digitou nome, já abre!
+      // Se encontrou exatamente 1 arquivo (ou 1 correspondência exata com score >= 450), já abre!
       const exactMatches = data.files.filter((f) => f.score >= 450);
-      if (openIfExactSingle && query.trim() && (data.files.length === 1 || exactMatches.length === 1)) {
+      if (openIfExactSingle && (data.files.length === 1 || exactMatches.length === 1)) {
         const target = exactMatches.length === 1 ? exactMatches[0] : data.files[0];
         el.autoSearchStatus.textContent = `Arquivo encontrado: ${target.name}. Abrindo...`;
         await openServerCsvPath(target.path);
@@ -774,34 +778,6 @@
     } catch (_) {
       el.autoSearchStatus.textContent = 'Não foi possível executar a busca automática. Verifique se o servidor local está ativo.';
     }
-  }
-
-  async function loadQuickFiles() {
-    try {
-      const res = await fetch('/api/search-csv?name=');
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!data.files || data.files.length === 0) {
-        el.quickFilesSection.classList.add('hidden');
-        return;
-      }
-      el.quickFilesSection.classList.remove('hidden');
-      el.quickFilesList.innerHTML = data.files
-        .slice(0, 8)
-        .map(
-          (f) => `
-          <button type="button" class="quick-file-chip" data-path="${escapeHtml(f.path)}" title="${escapeHtml(f.path)}">
-            <span>📄</span>
-            <span>${escapeHtml(f.name)}</span>
-          </button>
-        `
-        )
-        .join('');
-
-      el.quickFilesList.querySelectorAll('.quick-file-chip').forEach((chip) => {
-        chip.addEventListener('click', () => openServerCsvPath(chip.dataset.path));
-      });
-    } catch (_) {}
   }
 
   // ==================== CONFERÊNCIA DE NOTAS ====================
@@ -1044,15 +1020,29 @@
     `;
     el.mainTableHead.innerHTML = headHtml;
 
-    const filterNorm = normalizeText(state.tableFilter);
+    const filterRaw = state.tableFilter.trim();
+    const filterNorm = normalizeText(filterRaw);
+
+    // Sem nada digitado, mantém a área vazia para máxima performance em CSVs grandes
+    if (!filterNorm) {
+      el.mainTableBody.innerHTML = `
+        <tr>
+          <td colspan="${state.headers.length + 2}" style="text-align:center; padding: 32px; color: var(--text-muted);">
+            Digite o número da nota ou um termo no campo acima para consultar registros nesta tabela.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
     const filtered = state.rows.filter((row) => {
       const confirmed = state.confirmedIds.has(row.id);
       if (state.activeTab === 'confirmed' && !confirmed) return false;
       if (state.activeTab === 'pending' && confirmed) return false;
-      if (filterNorm) {
-        return row.cells.some((c) => normalizeText(c).includes(filterNorm));
+      if (state.notaColIdx >= 0 && matchesNota(row.cells[state.notaColIdx], filterRaw)) {
+        return true;
       }
-      return true;
+      return row.cells.some((c) => normalizeText(c).includes(filterNorm));
     });
 
     if (filtered.length === 0) {
@@ -1339,7 +1329,6 @@
       const dir = el.inputCustomDir.value.trim();
       await saveServerConfig({ extraSearchDirs: dir ? [dir] : [] });
       showToast(dir ? 'Pasta personalizada salva!' : 'Pasta personalizada removida.', 'success');
-      loadQuickFiles();
     });
 
     // Busca manual (janela nativa do Windows)
@@ -1373,15 +1362,12 @@
       if (file) openManualFileObject(file);
     });
 
-    el.btnRefreshQuick.addEventListener('click', loadQuickFiles);
-
     // Topbar
     el.btnChangeFile.addEventListener('click', () => {
       scheduleSaveSession(true);
       el.viewMain.classList.add('hidden');
       el.viewStart.classList.remove('hidden');
       checkLastSession();
-      loadQuickFiles();
       el.inputAutoFilename.focus();
     });
 
@@ -1528,7 +1514,6 @@
     startServerHeartbeat();
     await loadServerConfig();
     await checkLastSession();
-    await loadQuickFiles();
     el.inputAutoFilename.focus();
   }
 
