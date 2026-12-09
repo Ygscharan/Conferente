@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conferente NF — Conferência de Notas Fiscais</title>
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <!-- =========================================================
+       APLICAÇÃO PRINCIPAL (OCULTA NA IMPRESSÃO)
+       ========================================================= -->
+  <div id="app" class="app-shell no-print">
+
+    <!-- ==================== TELA 1: SELEÇÃO DE ARQUIVO ==================== -->
+    <section id="view-start" class="view-start">
+      <div class="start-bg-accent"></div>
+
+      <div class="start-container">
+        <header class="start-header">
+          <div class="brand-badge">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="m9 15 2 2 4-4"></path>
+            </svg>
+          </div>
+          <div>
+            <h1>Conferente de Notas Fiscais</h1>
+            <p class="subtitle">Sistema offline de conferência física de documentos CSV com emissão de relatórios para impressão</p>
+          </div>
+        </header>
+
+        <div id="resume-banner" class="resume-banner hidden">
+          <div class="resume-banner-info">
+            <span class="resume-badge">Sessão salva encontrada</span>
+            <div>
+              <strong id="resume-file-name">arquivo.csv</strong>
+              <p id="resume-meta-text">0 de 0 notas confirmadas</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-resume-session">
+            Continuar de onde parei
+          </button>
+        </div>
+
+        <div class="mode-prompt">
+          <h2>Como deseja localizar o arquivo CSV?</h2>
+          <p>Escolha entre a busca automática pelo nome do arquivo ou selecione manualmente na janela do Windows.</p>
+        </div>
+
+        <div class="mode-cards">
+          <!-- CARD: BUSCA AUTOMÁTICA -->
+          <div class="mode-card" id="card-auto">
+            <div class="mode-card-icon auto-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+                <path d="M11 8v6"></path>
+                <path d="M8 11h6"></path>
+              </svg>
+            </div>
+            <h3>Busca Automática</h3>
+            <p>Digite o nome do arquivo CSV e o sistema localiza automaticamente nas pastas do computador.</p>
+
+            <form id="form-auto-search" class="auto-search-form">
+              <div class="input-group">
+                <input
+                  type="text"
+                  id="input-auto-filename"
+                  placeholder="Ex: exemplo_notas ou relatorio_imobilizacao.csv"
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn btn-primary" id="btn-auto-search">
+                  Buscar
+                </button>
+              </div>
+              <details class="extra-dir-box">
+                <summary>Pasta personalizada (opcional)</summary>
+                <div class="extra-dir-row">
+                  <input
+                    type="text"
+                    id="input-custom-dir"
+                    placeholder="Ex: C:\Relatorios\Notas"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-save-dir">Salvar pasta</button>
+                </div>
+              </details>
+            </form>
+
+            <div id="auto-search-status" class="search-status hidden"></div>
+            <div id="auto-search-results" class="auto-results hidden"></div>
+          </div>
+
+          <!-- CARD: BUSCA MANUAL -->
+          <div class="mode-card" id="card-manual">
+            <div class="mode-card-icon manual-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <h3>Busca Manual</h3>
+            <p>Abre a janela do Windows para você navegar nas pastas e escolher o arquivo CSV manualmente.</p>
+
+            <div class="dropzone" id="dropzone-manual">
+              <input type="file" id="input-manual-file" accept=".csv,.txt,text/csv" class="hidden" />
+              <button type="button" class="btn btn-secondary btn-lg" id="btn-open-manual">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Selecionar Arquivo no Windows
+              </button>
+              <span class="dropzone-hint">ou arraste e solte o arquivo .csv aqui</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arquivos CSV encontrados rapidamente na pasta atual -->
+        <div id="quick-files-section" class="quick-files hidden">
+          <div class="quick-files-header">
+            <span>Arquivos CSV disponíveis rapidamente</span>
+            <button type="button" class="btn-link" id="btn-refresh-quick">Atualizar lista</button>
+          </div>
+          <div id="quick-files-list" class="quick-files-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TELA 2: CONFERÊNCIA ==================== -->
+    <section id="view-main" class="view-main hidden">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-mini">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="m9 15 2 2 4-4"></path>
+            </svg>
+            <span>Conferente NF</span>
+          </div>
+          <div class="file-pill" id="current-file-pill" title="">
+            <span class="file-dot"></span>
+            <span id="current-file-name">arquivo.csv</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-columns-modal" title="Configurar colunas de Nota e Valor">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            Colunas
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-change-file">
+            Trocar Arquivo
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-theme" title="Alternar tema claro/escuro">
+            <span id="theme-icon">🌙</span>
+          </button>
+          <button type="button" class="btn btn-accent" id="btn-open-reports">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Emitir Relatórios
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm danger-text" id="btn-shutdown-app" title="Salvar progresso e encerrar o servidor em segundo plano">
+            Encerrar
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- KPIs e Progresso -->
+        <section class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total de Notas no CSV</span>
+            <strong class="stat-value" id="stat-total-count">0</strong>
+            <span class="stat-sub" id="stat-total-value">R$ 0,00</span>
+          </div>
+          <div class="stat-card stat-confirmed">
+            <span class="stat-label">Notas Confirmadas</span>
+            <strong class="stat-value" id="stat-confirmed-count">0</strong>
+            <span class="stat-sub" id="stat-confirmed-value">R$ 0,00</span>
+          </div>
+          <div class="stat-card stat-pending">
+            <span class="stat-label">Não Confirmadas</span>
+            <strong class="stat-value" id="stat-pending-count">0</strong>
+            <span class="stat-sub" id="stat-pending-value">R$ 0,00</span>
+          </div>
+          <div class="stat-card stat-progress">
+            <div class="progress-header">
+              <span class="stat-label">Progresso da Conferência</span>
+              <strong id="stat-percent">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <span class="stat-sub" id="stat-save-status">Salvo automaticamente</span>
+          </div>
+        </section>
+
+        <!-- Painel de Busca da NF -->
+        <section class="lookup-panel">
+          <div class="lookup-header">
+            <div>
+              <h2>Conferir Nota Fiscal</h2>
+              <p>Informe o número da NF (e opcionalmente o valor) para localizar na planilha e confirmar a presença física.</p>
+            </div>
+            <div class="lookup-meta">
+              <span class="chip">Coluna Nota: <strong id="badge-nota-col">-</strong></span>
+              <span class="chip">Coluna Valor: <strong id="badge-valor-col">-</strong></span>
+            </div>
+          </div>
+
+          <form id="form-lookup" class="lookup-form">
+            <div class="field-group field-nf">
+              <label for="input-nf">Número da NF</label>
+              <input
+                type="text"
+                id="input-nf"
+                placeholder="Digite o nº da nota (ex: 572698 ou 13601/1)"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field-group field-valor">
+              <label for="input-valor">Valor da Nota <span class="opt">(opcional)</span></label>
+              <input
+                type="text"
+                id="input-valor"
+                placeholder="Ex: 26755,07"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="lookup-buttons">
+              <button type="submit" class="btn btn-primary btn-lg" id="btn-lookup">
+                Localizar
+              </button>
+              <button type="button" class="btn btn-ghost btn-lg" id="btn-clear-lookup">
+                Limpar
+              </button>
+            </div>
+          </form>
+
+          <!-- Resultado imediato logo abaixo -->
+          <div id="lookup-results-area" class="lookup-results-area">
+            <div class="empty-lookup" id="lookup-placeholder">
+              Digite o número da NF acima para buscar instantaneamente no arquivo CSV.
+              <br /><small>Dica: pressione <strong>Enter</strong> quando houver 1 resultado pendente para confirmar rapidamente.</small>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lista Geral com Abas (Consulta Rápida) -->
+        <section class="table-panel">
+          <div class="table-panel-header">
+            <div class="tabs" role="tablist">
+              <button type="button" class="tab active" data-tab="all">
+                Todas <span class="tab-count" id="tab-count-all">0</span>
+              </button>
+              <button type="button" class="tab" data-tab="pending">
+                Não Confirmadas <span class="tab-count" id="tab-count-pending">0</span>
+              </button>
+              <button type="button" class="tab" data-tab="confirmed">
+                Confirmadas <span class="tab-count" id="tab-count-confirmed">0</span>
+              </button>
+            </div>
+
+            <div class="table-tools">
+              <input
+                type="text"
+                id="input-table-filter"
+                class="filter-input"
+                placeholder="Filtrar na tabela..."
+                autocomplete="off"
+              />
+              <button type="button" class="btn btn-ghost btn-sm danger-text" id="btn-reset-confirmations" title="Desmarcar todas as confirmações deste arquivo">
+                Zerar Conferência
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table" id="main-data-table">
+              <thead id="main-table-head"></thead>
+              <tbody id="main-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ==================== MODAL: CONFIGURAR COLUNAS ==================== -->
+    <div id="modal-columns" class="modal-backdrop hidden">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <h3>Mapeamento de Colunas</h3>
+          <button type="button" class="btn-icon" data-close-modal="modal-columns">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">O sistema detecta automaticamente as colunas do CSV. Caso precise ajustar, selecione abaixo:</p>
+          <div class="field-group">
+            <label for="select-nota-col">Coluna do Número da Nota (NF)</label>
+            <select id="select-nota-col"></select>
+          </div>
+          <div class="field-group" style="margin-top: 14px;">
+            <label for="select-valor-col">Coluna do Valor da Nota</label>
+            <select id="select-valor-col"></select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-columns">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btn-apply-columns">Aplicar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: RELATÓRIOS & IMPRESSÃO ==================== -->
+    <div id="modal-reports" class="modal-backdrop hidden">
+      <div class="modal-card modal-xl">
+        <div class="modal-header">
+          <div>
+            <h3>Relatórios de Conferência</h3>
+            <p class="modal-desc">Pré-visualização no formato de impressão paisagem (estilo relação de documentos).</p>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-reports">&times;</button>
+        </div>
+
+        <div class="reports-toolbar">
+          <div class="report-switcher">
+            <button type="button" class="tab active" data-report="all" id="tab-report-all">
+              1. Todas as Notas (<span id="rep-count-all">0</span>)
+            </button>
+            <button type="button" class="tab" data-report="unconfirmed" id="tab-report-unconfirmed">
+              2. Notas Não Confirmadas (<span id="rep-count-unconfirmed">0</span>)
+            </button>
+          </div>
+
+          <div class="report-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-header-edit">
+              Editar Cabeçalho
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-export-unconfirmed-csv">
+              Exportar Não Confirmadas (CSV)
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-print-current">
+              Imprimir Este Relatório
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-print-both">
+              Imprimir os 2 Relatórios
+            </button>
+          </div>
+        </div>
+
+        <!-- Editor de cabeçalho do relatório -->
+        <div id="report-header-editor" class="report-header-editor hidden">
+          <div class="editor-grid">
+            <div class="field-group">
+              <label for="rep-cfg-company">Empresa / Cooperativa</label>
+              <input type="text" id="rep-cfg-company" />
+            </div>
+            <div class="field-group">
+              <label for="rep-cfg-title">Título do Relatório</label>
+              <input type="text" id="rep-cfg-title" />
+            </div>
+            <div class="field-group">
+              <label for="rep-cfg-subtitle">Tipo de Análise / Subtítulo</label>
+              <input type="text" id="rep-cfg-subtitle" />
+            </div>
+            <div class="field-group">
+              <label for="rep-cfg-code">Código do Relatório</label>
+              <input type="text" id="rep-cfg-code" />
+            </div>
+          </div>
+          <div class="editor-footer">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="rep-cfg-show-status" checked />
+              Mostrar coluna de status ([OK] / [  ]) no relatório de todas as notas
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-save-report-header">Salvar Cabeçalho</button>
+          </div>
+        </div>
+
+        <div class="report-preview-scroll">
+          <div id="report-preview-sheet" class="paper-sheet"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast de feedback -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <!-- =========================================================
+       ÁREA EXCLUSIVA DE IMPRESSÃO (APARECE APENAS NO PRINT)
+       ========================================================= -->
+  <div id="print-area" class="print-only"></div>
+
+  <script src="app.js?v=6"></script>
+</body>
+</html>
